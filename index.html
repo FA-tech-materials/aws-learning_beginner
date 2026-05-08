@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWS インフラ基礎 - SESエンジニア向け学習教材</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #0a0e1a;
+  --bg-secondary: #111827;
+  --bg-card: #1a2035;
+  --bg-card-hover: #1f2847;
+  --accent-orange: #ff6b2b;
+  --accent-orange-glow: rgba(255, 107, 43, 0.3);
+  --accent-blue: #3b82f6;
+  --accent-blue-glow: rgba(59, 130, 246, 0.2);
+  --accent-green: #22c55e;
+  --accent-green-glow: rgba(34, 197, 94, 0.2);
+  --accent-yellow: #eab308;
+  --accent-purple: #a855f7;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --border-color: rgba(255, 255, 255, 0.06);
+  --border-active: rgba(255, 107, 43, 0.4);
+  --success: #22c55e;
+  --error: #ef4444;
+  --warning: #eab308;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.3);
+  --shadow-glow: 0 0 40px rgba(255, 107, 43, 0.1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Noto Sans JP', 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.8;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== BACKGROUND EFFECTS ===== */
+body::before {
+  content: '';
+  position: fixed;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(ellipse at 20% 20%, rgba(255, 107, 43, 0.04) 0%, transparent 50%),
+              radial-gradient(ellipse at 80% 80%, rgba(59, 130, 246, 0.03) 0%, transparent 50%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-orange); }
+
+/* ===== HEADER ===== */
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: rgba(10, 14, 26, 0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 2rem;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+
+.header-logo .aws-badge {
+  background: linear-gradient(135deg, var(--accent-orange), #ff9a5c);
+  color: #000;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.header-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.header-progress-bar {
+  width: 120px;
+  height: 4px;
+  background: var(--bg-card);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.header-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-orange), var(--accent-yellow));
+  border-radius: 2px;
+  transition: width 0.6s ease;
+}
+
+/* ===== NAV ===== */
+.nav-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 80px 2rem 0;
+  max-width: 800px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.nav-tab {
+  padding: 14px 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--radius) var(--radius) 0 0;
+  transition: all 0.3s ease;
+  position: relative;
+  letter-spacing: -0.01em;
+}
+
+.nav-tab:hover { color: var(--text-secondary); background: rgba(255,255,255,0.03); }
+
+.nav-tab.active {
+  color: var(--accent-orange);
+  background: var(--bg-card);
+}
+
+.nav-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  right: 20%;
+  height: 2px;
+  background: var(--accent-orange);
+  border-radius: 1px;
+}
+
+.nav-tab .tab-icon { margin-right: 8px; font-size: 1.1rem; }
+.nav-tab .tab-badge {
+  margin-left: 8px;
+  background: var(--accent-orange);
+  color: #000;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 2rem 4rem;
+  position: relative;
+  z-index: 1;
+}
+
+.section {
+  display: none;
+  animation: fadeInUp 0.4s ease;
+}
+
+.section.active { display: block; }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== LESSON CARDS ===== */
+.lesson-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.lesson-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-orange), var(--accent-blue));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.lesson-card:hover::before { opacity: 1; }
+
+.lesson-card h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lesson-card h2 .lesson-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent-orange);
+  background: rgba(255, 107, 43, 0.1);
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+
+.lesson-card h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.75rem;
+  color: var(--accent-blue);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lesson-card p {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  margin-bottom: 1rem;
+  line-height: 1.9;
+}
+
+.lesson-card ul {
+  list-style: none;
+  margin: 0.5rem 0 1rem 0;
+}
+
+.lesson-card ul li {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  padding: 6px 0 6px 24px;
+  position: relative;
+  line-height: 1.7;
+}
+
+.lesson-card ul li::before {
+  content: '▸';
+  position: absolute;
+  left: 4px;
+  color: var(--accent-orange);
+  font-weight: 700;
+}
+
+/* ===== DIAGRAM BOXES ===== */
+.diagram-box {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin: 1.2rem 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.diagram-box .highlight-orange { color: var(--accent-orange); font-weight: 700; }
+.diagram-box .highlight-blue { color: var(--accent-blue); font-weight: 700; }
+.diagram-box .highlight-green { color: var(--accent-green); font-weight: 700; }
+.diagram-box .highlight-purple { color: var(--accent-purple); font-weight: 700; }
+.diagram-box .highlight-yellow { color: var(--accent-yellow); font-weight: 700; }
+
+/* ===== KEYWORD TAG ===== */
+.keyword {
+  display: inline-block;
+  background: rgba(255, 107, 43, 0.1);
+  color: var(--accent-orange);
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.keyword-blue {
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--accent-blue);
+}
+
+/* ===== TIP BOX ===== */
+.tip-box {
+  background: rgba(34, 197, 94, 0.05);
+  border-left: 3px solid var(--accent-green);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.tip-box strong {
+  color: var(--accent-green);
+  font-weight: 600;
+}
+
+.warn-box {
+  background: rgba(239, 68, 68, 0.05);
+  border-left: 3px solid var(--error);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.warn-box strong {
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* ===== SIMULATOR ===== */
+.sim-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: 2rem;
+}
+
+.sim-header {
+  background: rgba(0,0,0,0.3);
+  padding: 1rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.sim-header h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sim-header .sim-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--accent-green);
+  color: #000;
+  letter-spacing: 0.05em;
+}
+
+.sim-body {
+  padding: 1.5rem;
+}
+
+.sim-aws-bar {
+  background: #232f3e;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.sim-aws-bar .aws-logo {
+  color: #ff9900;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9rem;
+}
+
+.sim-aws-bar .service-name {
+  color: #fff;
+  font-weight: 500;
+}
+
+.sim-aws-bar .region-badge {
+  margin-left: auto;
+  background: rgba(255,255,255,0.1);
+  color: #ccc;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Sim Form */
+.sim-form-group {
+  margin-bottom: 1.2rem;
+}
+
+.sim-form-group label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.sim-form-group label .required {
+  color: var(--error);
+  margin-left: 2px;
+}
+
+.sim-form-group select,
+.sim-form-group input[type="text"],
+.sim-form-group input[type="number"] {
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.sim-form-group select:focus,
+.sim-form-group input:focus {
+  border-color: var(--accent-orange);
+}
+
+.sim-form-group select option {
+  background: var(--bg-secondary);
+}
+
+.sim-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+/* Sim Buttons */
+.sim-btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sim-btn-primary {
+  background: linear-gradient(135deg, var(--accent-orange), #ff8c4c);
+  color: #000;
+}
+
+.sim-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px var(--accent-orange-glow);
+}
+
+.sim-btn-secondary {
+  background: rgba(255,255,255,0.06);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.sim-btn-secondary:hover { background: rgba(255,255,255,0.1); }
+
+.sim-btn-danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--error);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.sim-btn-danger:hover { background: rgba(239, 68, 68, 0.2); }
+
+.sim-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+
+/* Sim Output */
+.sim-output {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  margin-top: 1.2rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  max-height: 400px;
+  overflow-y: auto;
+  display: none;
+}
+
+.sim-output.visible { display: block; animation: fadeInUp 0.3s ease; }
+
+.sim-output .line-ok { color: var(--accent-green); }
+.sim-output .line-err { color: var(--error); }
+.sim-output .line-warn { color: var(--accent-yellow); }
+.sim-output .line-info { color: var(--accent-blue); }
+
+/* Instance Table */
+.instance-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.8rem;
+}
+
+.instance-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: rgba(0,0,0,0.3);
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.instance-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.status-running {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--accent-green);
+}
+
+.status-stopped {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--error);
+}
+
+.status-terminated {
+  background: rgba(100, 116, 139, 0.1);
+  color: var(--text-muted);
+}
+
+.status-pending {
+  background: rgba(234, 179, 8, 0.1);
+  color: var(--accent-yellow);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-running .status-dot { background: var(--accent-green); }
+.status-stopped .status-dot { background: var(--error); }
+.status-terminated .status-dot { background: var(--text-muted); }
+.status-pending .status-dot { background: var(--accent-yellow); animation: pulse 1.2s infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* VPC Visual */
+.vpc-visual {
+  background: rgba(0,0,0,0.2);
+  border: 2px dashed rgba(59, 130, 246, 0.3);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  margin: 1rem 0;
+  position: relative;
+}
+
+.vpc-visual-label {
+  position: absolute;
+  top: -10px;
+  left: 16px;
+  background: var(--bg-card);
+  padding: 0 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent-blue);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.subnet-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.subnet-box {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 1rem;
+  position: relative;
+  min-height: 90px;
+  transition: all 0.3s;
+}
+
+.subnet-box.public {
+  background: rgba(34, 197, 94, 0.05);
+  border-color: rgba(34, 197, 94, 0.2);
+}
+
+.subnet-box.private {
+  background: rgba(168, 85, 247, 0.05);
+  border-color: rgba(168, 85, 247, 0.2);
+}
+
+.subnet-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 8px;
+  letter-spacing: 0.03em;
+}
+
+.subnet-box.public .subnet-label { color: var(--accent-green); }
+.subnet-box.private .subnet-label { color: var(--accent-purple); }
+
+.subnet-instance {
+  background: rgba(0,0,0,0.3);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.7rem;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.subnet-instance .inst-icon { font-size: 0.9rem; }
+
+/* ===== QUIZ ===== */
+.quiz-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+
+.quiz-card .q-number {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent-orange);
+  background: rgba(255, 107, 43, 0.1);
+  padding: 3px 10px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 12px;
+  letter-spacing: 0.05em;
+}
+
+.quiz-card .q-text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 1.2rem;
+  line-height: 1.7;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quiz-option {
+  padding: 12px 16px;
+  background: rgba(0,0,0,0.2);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.quiz-option:hover {
+  background: rgba(255, 107, 43, 0.05);
+  border-color: rgba(255, 107, 43, 0.2);
+  color: var(--text-primary);
+}
+
+.quiz-option .opt-label {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  background: rgba(255,255,255,0.06);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.quiz-option.selected {
+  border-color: var(--accent-orange);
+  background: rgba(255, 107, 43, 0.08);
+}
+
+.quiz-option.selected .opt-label {
+  background: var(--accent-orange);
+  color: #000;
+}
+
+.quiz-option.correct {
+  border-color: var(--success);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.quiz-option.correct .opt-label {
+  background: var(--success);
+  color: #000;
+}
+
+.quiz-option.wrong {
+  border-color: var(--error);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.quiz-option.wrong .opt-label {
+  background: var(--error);
+  color: #fff;
+}
+
+.quiz-option.disabled { pointer-events: none; }
+
+.quiz-explanation {
+  margin-top: 1rem;
+  padding: 1rem 1.2rem;
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  line-height: 1.8;
+  display: none;
+}
+
+.quiz-explanation.visible { display: block; animation: fadeInUp 0.3s ease; }
+
+.quiz-explanation.correct-exp {
+  background: rgba(34, 197, 94, 0.05);
+  border-left: 3px solid var(--success);
+  color: var(--text-secondary);
+}
+
+.quiz-explanation.wrong-exp {
+  background: rgba(239, 68, 68, 0.05);
+  border-left: 3px solid var(--error);
+  color: var(--text-secondary);
+}
+
+.quiz-submit-btn {
+  margin-top: 1rem;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent-orange), #ff8c4c);
+  color: #000;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.quiz-submit-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px var(--accent-orange-glow);
+}
+
+.quiz-submit-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Quiz Score */
+.quiz-score-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem;
+  text-align: center;
+  display: none;
+}
+
+.quiz-score-card.visible { display: block; animation: fadeInUp 0.4s ease; }
+
+.score-circle {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  margin: 0 auto 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  font-weight: 900;
+  font-family: 'JetBrains Mono', monospace;
+  position: relative;
+}
+
+.score-circle::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  padding: 3px;
+  background: conic-gradient(var(--accent-orange) var(--score-pct), transparent var(--score-pct));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.score-label {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.score-detail {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* ===== SECTION TITLE ===== */
+.section-intro {
+  text-align: center;
+  padding: 2rem 0 2.5rem;
+}
+
+.section-intro h1 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.5rem;
+}
+
+.section-intro p {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* ===== COLLAPSIBLE ===== */
+.collapse-toggle {
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(0,0,0,0.2);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.2s;
+  margin-bottom: 4px;
+}
+
+.collapse-toggle:hover { background: rgba(255, 107, 43, 0.05); }
+.collapse-toggle .arrow { transition: transform 0.3s; font-size: 0.8rem; }
+.collapse-toggle.open .arrow { transform: rotate(90deg); }
+
+.collapse-content {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease;
+  padding: 0 16px;
+}
+
+.collapse-content.open {
+  max-height: 2000px;
+  padding: 12px 16px;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .nav-tabs { padding: 76px 1rem 0; gap: 2px; }
+  .nav-tab { padding: 10px 14px; font-size: 0.82rem; }
+  .main-content { padding: 0 1rem 3rem; }
+  .lesson-card { padding: 1.5rem; }
+  .sim-form-row { grid-template-columns: 1fr; }
+  .subnet-row { grid-template-columns: 1fr; }
+  .section-intro h1 { font-size: 1.4rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-logo">
+    <span class="aws-badge">AWS</span>
+    <span>インフラ基礎</span>
+  </div>
+  <div class="header-progress">
+    <div class="header-progress-bar">
+      <div class="header-progress-fill" id="globalProgress" style="width: 0%"></div>
+    </div>
+    <span id="progressText">0%</span>
+  </div>
+</header>
+
+<!-- NAVIGATION -->
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="switchTab('learn')">
+    <span class="tab-icon">📖</span>解説
+  </button>
+  <button class="nav-tab" onclick="switchTab('sim')">
+    <span class="tab-icon">🖥️</span>シミュレーター
+    <span class="tab-badge">実践</span>
+  </button>
+  <button class="nav-tab" onclick="switchTab('quiz')">
+    <span class="tab-icon">✅</span>クイズ
+  </button>
+</nav>
+
+<!-- ===== LEARN SECTION ===== -->
+<main class="main-content">
+<div class="section active" id="section-learn">
+  <div class="section-intro">
+    <h1>AWS インフラ基礎を学ぶ</h1>
+    <p>EC2・VPC を中心に、SES 現場で必要になる AWS の基本知識を体系的に学びましょう。</p>
+  </div>
+
+  <!-- LESSON 1: AWS Overview -->
+  <div class="lesson-card">
+    <h2><span class="lesson-num">LESSON 01</span> AWSとは何か</h2>
+    <p>AWS（Amazon Web Services）は、Amazon が提供するクラウドコンピューティングサービスです。自社でサーバーを購入・設置する「オンプレミス」に代わり、必要なリソースを必要な分だけ、インターネット経由で利用できます。</p>
+
+    <h3>💡 なぜ SES エンジニアに AWS が必要か</h3>
+    <p>現在、多くの企業が AWS 上にシステムを構築しています。SES の現場に入ると、EC2 上でサーバーを運用したり、VPC でネットワーク設計を理解する必要がある案件が非常に多いです。AWS の基礎知識は、現場で即戦力になるための必須スキルです。</p>
+
+    <h3>🏗️ AWSの主要概念</h3>
+    <ul>
+      <li><span class="keyword">リージョン</span>：世界各地のデータセンター群（例：東京は <code>ap-northeast-1</code>）</li>
+      <li><span class="keyword">AZ（アベイラビリティゾーン）</span>：リージョン内の独立したデータセンター。冗長化に使う</li>
+      <li><span class="keyword">マネジメントコンソール</span>：ブラウザから AWS を操作する Web 画面</li>
+      <li><span class="keyword">AWS CLI</span>：コマンドラインから AWS を操作するツール</li>
+    </ul>
+
+    <div class="diagram-box"><span class="highlight-orange">AWS グローバルインフラストラクチャ</span>
+
+┌─────────────────────────────────────────────────┐
+│  <span class="highlight-blue">リージョン: ap-northeast-1（東京）</span>              │
+│                                                 │
+│  ┌─────────────┐ ┌─────────────┐ ┌────────────┐│
+│  │ <span class="highlight-green">AZ-1a</span>       │ │ <span class="highlight-green">AZ-1c</span>       │ │ <span class="highlight-green">AZ-1d</span>      ││
+│  │ データセンター│ │ データセンター│ │ データセンター││
+│  └─────────────┘ └─────────────┘ └────────────┘│
+└─────────────────────────────────────────────────┘</div>
+
+    <div class="tip-box">
+      <strong>💡 実務ポイント：</strong>東京リージョン（ap-northeast-1）を使うケースが大半です。リージョンを間違えるとリソースが見えなくなるので、コンソール右上のリージョン選択は常に確認しましょう。
+    </div>
+  </div>
+
+  <!-- LESSON 2: EC2 -->
+  <div class="lesson-card">
+    <h2><span class="lesson-num">LESSON 02</span> EC2 - 仮想サーバー</h2>
+    <p><span class="keyword">EC2</span>（Elastic Compute Cloud）は、AWS 上に仮想サーバー（インスタンス）を立てるサービスです。物理サーバーを買わずに、数分でサーバーを起動できます。</p>
+
+    <h3>🔧 EC2を構成する5つの要素</h3>
+    <ul>
+      <li><span class="keyword">AMI（Amazon Machine Image）</span>：OS のテンプレート。Amazon Linux 2023、Ubuntu、Windows Server など</li>
+      <li><span class="keyword">インスタンスタイプ</span>：CPU・メモリのスペック。<code>t3.micro</code>（小）〜 <code>m5.xlarge</code>（大）など</li>
+      <li><span class="keyword">キーペア</span>：SSH 接続用の鍵ファイル。紛失すると再発行不可なので厳重管理</li>
+      <li><span class="keyword">セキュリティグループ</span>：仮想ファイアウォール。インバウンド/アウトバウンドの通信を制御</li>
+      <li><span class="keyword">EBS（Elastic Block Store）</span>：インスタンスに接続するディスク（ストレージ）</li>
+    </ul>
+
+    <h3>📦 インスタンスタイプの命名規則</h3>
+    <div class="diagram-box"><span class="highlight-orange">インスタンスタイプ名の読み方</span>
+
+  <span class="highlight-blue">t</span>  <span class="highlight-green">3</span>  .  <span class="highlight-yellow">micro</span>
+  │  │      │
+  │  │      └── <span class="highlight-yellow">サイズ</span>（nano / micro / small / medium / large / xlarge ...）
+  │  │
+  │  └── <span class="highlight-green">世代</span>（数字が大きいほど新しい＝高性能・安い）
+  │
+  └── <span class="highlight-blue">ファミリー</span>
+        t = バースト型（汎用・コスパ○）
+        m = 汎用（バランス型）
+        c = コンピューティング最適化（CPU重視）
+        r = メモリ最適化（メモリ重視）</div>
+
+    <h3>⚡ EC2 インスタンスのライフサイクル</h3>
+    <div class="diagram-box"><span class="highlight-orange">インスタンスの状態遷移</span>
+
+  <span class="highlight-yellow">pending</span> ──→ <span class="highlight-green">running</span> ──→ <span class="highlight-blue">stopping</span> ──→ <span class="highlight-purple">stopped</span>
+    │           │                              │
+    │           │         ┌────────────────────┘
+    │           │         │
+    │           ▼         ▼
+    │     <span class="highlight-blue">shutting-down</span> ──→ <span class="highlight-purple">terminated</span>
+    │
+    └── 起動直後の状態（数十秒〜数分）
+
+<span class="highlight-green">running</span>    : 課金対象 💰 サーバーとして利用可能
+<span class="highlight-purple">stopped</span>    : EBS課金のみ（EC2の課金は止まる）
+<span class="highlight-purple">terminated</span> : 完全削除（復元不可⚠️）</div>
+
+    <div class="warn-box">
+      <strong>⚠️ 現場あるある：</strong> terminate と stop を間違えると、サーバーが完全に消えてしまいます。本番環境では「終了保護（Termination Protection）」を必ず有効にしましょう。
+    </div>
+
+    <div class="tip-box">
+      <strong>💡 料金の考え方：</strong>EC2 はオンデマンド（時間課金）が基本です。検証用なら使い終わったら stop する習慣をつけましょう。止め忘れで月数万円の請求が来るケースは新人あるあるです。
+    </div>
+  </div>
+
+  <!-- LESSON 3: VPC -->
+  <div class="lesson-card">
+    <h2><span class="lesson-num">LESSON 03</span> VPC - 仮想ネットワーク</h2>
+    <p><span class="keyword">VPC</span>（Virtual Private Cloud）は、AWS 上に自分だけのプライベートネットワークを構築するサービスです。オンプレでいう「社内 LAN」に近い概念です。</p>
+
+    <h3>🌐 VPCの主要コンポーネント</h3>
+    <ul>
+      <li><span class="keyword">VPC</span>：大きなネットワーク空間（例：10.0.0.0/16 → IPアドレス約65,000個）</li>
+      <li><span class="keyword">サブネット</span>：VPC を分割した小さなネットワーク。AZ ごとに配置する</li>
+      <li><span class="keyword">パブリックサブネット</span>：インターネットからアクセスできるサブネット</li>
+      <li><span class="keyword">プライベートサブネット</span>：インターネットから直接アクセスできないサブネット</li>
+      <li><span class="keyword">インターネットゲートウェイ（IGW）</span>：VPC をインターネットに接続する出入口</li>
+      <li><span class="keyword">NAT ゲートウェイ</span>：プライベートサブネットからインターネットへ出る片道の出口</li>
+      <li><span class="keyword">ルートテーブル</span>：通信の行き先を決めるルール表</li>
+    </ul>
+
+    <h3>🏗️ 典型的な VPC 構成</h3>
+    <div class="diagram-box"><span class="highlight-orange">よくある2層アーキテクチャ</span>
+
+              ☁️ インターネット
+                   │
+          ┌────────┴────────┐
+          │  <span class="highlight-blue">Internet GW</span>     │
+          └────────┬────────┘
+                   │
+┌──────────────────┴──────────────────────────────┐
+│  <span class="highlight-blue">VPC: 10.0.0.0/16</span>                                │
+│                                                  │
+│  ┌──────────────────────┐  ┌──────────────────┐  │
+│  │ <span class="highlight-green">Public Subnet</span>        │  │ <span class="highlight-purple">Private Subnet</span>   │  │
+│  │ 10.0.1.0/24          │  │ 10.0.2.0/24      │  │
+│  │                      │  │                  │  │
+│  │  🖥️ Web サーバー     │  │  🗄️ DB サーバー  │  │
+│  │  (EC2)               │  │  (EC2 / RDS)     │  │
+│  │                      │  │                  │  │
+│  │  ルート:              │  │  ルート:          │  │
+│  │  0.0.0.0/0 → <span class="highlight-blue">IGW</span>    │  │  0.0.0.0/0 → <span class="highlight-yellow">NAT</span> │  │
+│  └──────────────────────┘  └──────────────────┘  │
+│                                                  │
+│          ┌────────────────┐                      │
+│          │ <span class="highlight-yellow">NAT Gateway</span>    │                      │
+│          │ (Public Subnet) │                      │
+│          └────────────────┘                      │
+└──────────────────────────────────────────────────┘</div>
+
+    <div class="tip-box">
+      <strong>💡 実務ポイント：</strong>Web サーバーはパブリックサブネット、DB サーバーはプライベートサブネットに置くのが鉄則です。DB を直接インターネットに晒すのはセキュリティ上 NG です。
+    </div>
+
+    <h3>🔒 セキュリティグループ vs NACL</h3>
+    <div class="diagram-box"><span class="highlight-orange">2つのファイアウォールの違い</span>
+
+┌────────────────────────────┬────────────────────────────┐
+│  <span class="highlight-blue">セキュリティグループ (SG)</span>   │  <span class="highlight-purple">ネットワークACL (NACL)</span>      │
+├────────────────────────────┼────────────────────────────┤
+│  インスタンス単位で適用     │  サブネット単位で適用       │
+│  許可ルールのみ             │  許可 + 拒否ルール          │
+│  ステートフル               │  ステートレス               │
+│  （戻りの通信は自動許可）   │  （戻りも明示的に許可必要） │
+│  デフォルト: 全拒否         │  デフォルト: 全許可         │
+└────────────────────────────┴────────────────────────────┘
+
+<span class="highlight-green">実務では SG をメインで使い、NACL は追加の防御層として設定</span></div>
+  </div>
+
+  <!-- LESSON 4: SSH & 運用 -->
+  <div class="lesson-card">
+    <h2><span class="lesson-num">LESSON 04</span> EC2 への接続と運用基礎</h2>
+    <p>EC2 インスタンスを起動したら、SSH で接続して作業します。現場で日常的に行う操作を理解しましょう。</p>
+
+    <h3>🔑 SSH 接続の手順</h3>
+    <div class="diagram-box"><span class="highlight-orange">Linux インスタンスへの SSH 接続</span>
+
+<span class="highlight-green"># 1. キーペアのパーミッション変更（初回のみ）</span>
+$ chmod 400 my-key.pem
+
+<span class="highlight-green"># 2. SSH 接続</span>
+$ ssh -i my-key.pem ec2-user@<span class="highlight-blue">パブリックIP</span>
+
+<span class="highlight-green"># Amazon Linux の場合ユーザー名は ec2-user</span>
+<span class="highlight-green"># Ubuntu の場合は ubuntu</span>
+<span class="highlight-green"># パブリック IP はコンソールで確認</span></div>
+
+    <h3>🛠️ 現場でよく使う運用コマンド</h3>
+    <div class="diagram-box"><span class="highlight-orange">EC2 内での基本コマンド</span>
+
+<span class="highlight-green"># システム情報確認</span>
+$ uname -a                    <span class="highlight-blue"># OS情報</span>
+$ cat /etc/os-release         <span class="highlight-blue"># ディストリビューション確認</span>
+$ df -h                       <span class="highlight-blue"># ディスク使用量</span>
+$ free -m                     <span class="highlight-blue"># メモリ使用量</span>
+$ top                         <span class="highlight-blue"># プロセス確認（CPU/メモリ）</span>
+
+<span class="highlight-green"># ログ確認（障害対応でよく使う）</span>
+$ tail -f /var/log/messages   <span class="highlight-blue"># システムログをリアルタイム監視</span>
+$ journalctl -u httpd -f      <span class="highlight-blue"># サービスのログを追跡</span>
+
+<span class="highlight-green"># サービス管理</span>
+$ sudo systemctl status httpd <span class="highlight-blue"># Apache の状態確認</span>
+$ sudo systemctl restart httpd<span class="highlight-blue"># Apache 再起動</span></div>
+
+    <div class="tip-box">
+      <strong>💡 実務ポイント：</strong>障害対応で最初にやることは「ログを見る」ことです。<code>tail -f</code> や <code>journalctl</code> はぜひ覚えてください。
+    </div>
+  </div>
+
+  <!-- LESSON 5: 料金 -->
+  <div class="lesson-card">
+    <h2><span class="lesson-num">LESSON 05</span> 料金管理とベストプラクティス</h2>
+    <p>AWS は従量課金です。現場でコスト意識を持つことは信頼につながります。</p>
+
+    <h3>💰 EC2 の料金モデル</h3>
+    <ul>
+      <li><span class="keyword">オンデマンド</span>：使った時間だけ課金。最も柔軟だが割高</li>
+      <li><span class="keyword">リザーブドインスタンス</span>：1年/3年契約で最大72%割引。本番環境向け</li>
+      <li><span class="keyword">スポットインスタンス</span>：余剰キャパを安く使える（最大90%割引）。突然停止するリスクあり</li>
+      <li><span class="keyword">Savings Plans</span>：使用量コミットで割引。柔軟性が高い</li>
+    </ul>
+
+    <div class="warn-box">
+      <strong>⚠️ 新人が注意すべきこと：</strong>検証後のリソース削除忘れが最も多い事故です。EC2・EBS・Elastic IP・NAT Gateway は止め忘れると課金が続きます。作業後は必ず不要リソースを確認しましょう。
+    </div>
+  </div>
+</div>
+
+<!-- ===== SIMULATOR SECTION ===== -->
+<div class="section" id="section-sim">
+  <div class="section-intro">
+    <h1>AWS シミュレーター</h1>
+    <p>擬似的な AWS コンソールで EC2 と VPC の操作を体験しましょう。</p>
+  </div>
+
+  <!-- SIM 1: EC2 Launch -->
+  <div class="sim-container">
+    <div class="sim-header">
+      <h3>🖥️ EC2 インスタンス起動シミュレーター <span class="sim-badge">HANDS-ON</span></h3>
+    </div>
+    <div class="sim-body">
+      <div class="sim-aws-bar">
+        <span class="aws-logo">▸ AWS</span>
+        <span class="service-name">EC2 &gt; インスタンスを起動</span>
+        <span class="region-badge">ap-northeast-1</span>
+      </div>
+
+      <div class="sim-form-group">
+        <label>インスタンス名 <span class="required">*</span></label>
+        <input type="text" id="ec2-name" placeholder="例: web-server-01" value="web-server-01">
+      </div>
+
+      <div class="sim-form-group">
+        <label>AMI（OS イメージ）<span class="required">*</span></label>
+        <select id="ec2-ami">
+          <option value="">-- AMI を選択 --</option>
+          <option value="amazon-linux-2023">Amazon Linux 2023 (HVM) - 推奨</option>
+          <option value="ubuntu-22">Ubuntu Server 22.04 LTS</option>
+          <option value="windows-2022">Windows Server 2022 Base</option>
+          <option value="rhel-9">Red Hat Enterprise Linux 9</option>
+        </select>
+      </div>
+
+      <div class="sim-form-row">
+        <div class="sim-form-group">
+          <label>インスタンスタイプ <span class="required">*</span></label>
+          <select id="ec2-type">
+            <option value="">-- タイプを選択 --</option>
+            <option value="t3.micro">t3.micro (2 vCPU / 1 GiB) - 無料枠対象</option>
+            <option value="t3.small">t3.small (2 vCPU / 2 GiB)</option>
+            <option value="t3.medium">t3.medium (2 vCPU / 4 GiB)</option>
+            <option value="m5.large">m5.large (2 vCPU / 8 GiB)</option>
+            <option value="c5.xlarge">c5.xlarge (4 vCPU / 8 GiB)</option>
+          </select>
+        </div>
+        <div class="sim-form-group">
+          <label>キーペア</label>
+          <select id="ec2-key">
+            <option value="create-new">新しいキーペアを作成</option>
+            <option value="my-key">my-key (既存)</option>
+            <option value="none">キーペアなし（非推奨）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sim-form-row">
+        <div class="sim-form-group">
+          <label>VPC</label>
+          <select id="ec2-vpc">
+            <option value="vpc-default">vpc-0abc123 (デフォルト VPC)</option>
+            <option value="vpc-custom">vpc-0def456 (my-custom-vpc)</option>
+          </select>
+        </div>
+        <div class="sim-form-group">
+          <label>サブネット</label>
+          <select id="ec2-subnet">
+            <option value="public-1a">public-subnet-1a (10.0.1.0/24)</option>
+            <option value="public-1c">public-subnet-1c (10.0.3.0/24)</option>
+            <option value="private-1a">private-subnet-1a (10.0.2.0/24)</option>
+            <option value="private-1c">private-subnet-1c (10.0.4.0/24)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sim-form-group">
+        <label>セキュリティグループ</label>
+        <select id="ec2-sg">
+          <option value="ssh-only">sg-001: SSH のみ (22番ポート)</option>
+          <option value="web">sg-002: Web サーバー (80, 443番ポート)</option>
+          <option value="all">sg-003: すべてのトラフィック（⚠️非推奨）</option>
+          <option value="custom">sg-004: カスタム設定</option>
+        </select>
+      </div>
+
+      <div class="sim-form-group">
+        <label>ストレージ (EBS)</label>
+        <div class="sim-form-row">
+          <select id="ec2-ebs-type">
+            <option value="gp3">gp3 (汎用 SSD) - 推奨</option>
+            <option value="gp2">gp2 (汎用 SSD)</option>
+            <option value="io1">io1 (プロビジョンド IOPS)</option>
+          </select>
+          <input type="number" id="ec2-ebs-size" value="20" min="8" max="1000" placeholder="GiB">
+        </div>
+      </div>
+
+      <div class="sim-actions">
+        <button class="sim-btn sim-btn-primary" onclick="launchEC2()">🚀 インスタンスを起動</button>
+        <button class="sim-btn sim-btn-secondary" onclick="resetEC2Form()">🔄 リセット</button>
+      </div>
+
+      <div class="sim-output" id="ec2-launch-output"></div>
+
+      <!-- Instance Table -->
+      <div id="ec2-instance-area" style="display:none; margin-top: 1.5rem;">
+        <h4 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 8px;">
+          📋 インスタンス一覧
+          <button class="sim-btn sim-btn-secondary" onclick="refreshInstances()" style="padding: 4px 12px; font-size: 0.75rem;">🔄 更新</button>
+        </h4>
+        <table class="instance-table">
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th>インスタンスID</th>
+              <th>タイプ</th>
+              <th>状態</th>
+              <th>パブリック IP</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="ec2-instance-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIM 2: VPC Builder -->
+  <div class="sim-container">
+    <div class="sim-header">
+      <h3>🌐 VPC 構成ビルダー <span class="sim-badge">HANDS-ON</span></h3>
+    </div>
+    <div class="sim-body">
+      <div class="sim-aws-bar">
+        <span class="aws-logo">▸ AWS</span>
+        <span class="service-name">VPC &gt; VPCを作成</span>
+        <span class="region-badge">ap-northeast-1</span>
+      </div>
+
+      <div class="sim-form-group">
+        <label>VPC 名 <span class="required">*</span></label>
+        <input type="text" id="vpc-name" placeholder="例: my-app-vpc" value="my-app-vpc">
+      </div>
+
+      <div class="sim-form-row">
+        <div class="sim-form-group">
+          <label>CIDR ブロック <span class="required">*</span></label>
+          <select id="vpc-cidr">
+            <option value="10.0.0.0/16">10.0.0.0/16 (65,536 IPs) - 推奨</option>
+            <option value="172.16.0.0/16">172.16.0.0/16 (65,536 IPs)</option>
+            <option value="192.168.0.0/16">192.168.0.0/16 (65,536 IPs)</option>
+            <option value="10.0.0.0/24">10.0.0.0/24 (256 IPs) - 小規模</option>
+          </select>
+        </div>
+        <div class="sim-form-group">
+          <label>AZ 数</label>
+          <select id="vpc-az-count">
+            <option value="2">2 AZ（推奨: 最低限の冗長化）</option>
+            <option value="3">3 AZ（高可用性）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sim-form-row">
+        <div class="sim-form-group">
+          <label>パブリックサブネット</label>
+          <select id="vpc-public">
+            <option value="yes">作成する</option>
+            <option value="no">作成しない</option>
+          </select>
+        </div>
+        <div class="sim-form-group">
+          <label>プライベートサブネット</label>
+          <select id="vpc-private">
+            <option value="yes">作成する</option>
+            <option value="no">作成しない</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sim-form-group">
+        <label>NAT ゲートウェイ</label>
+        <select id="vpc-nat">
+          <option value="none">なし（コスト節約）</option>
+          <option value="single">1つ（単一 AZ）</option>
+          <option value="multi">AZ ごとに 1 つ（高可用性）</option>
+        </select>
+      </div>
+
+      <div class="sim-actions">
+        <button class="sim-btn sim-btn-primary" onclick="buildVPC()">🏗️ VPC を作成</button>
+        <button class="sim-btn sim-btn-secondary" onclick="resetVPCForm()">🔄 リセット</button>
+      </div>
+
+      <div class="sim-output" id="vpc-build-output"></div>
+
+      <div id="vpc-visual-area" style="display:none; margin-top: 1.5rem;"></div>
+    </div>
+  </div>
+
+  <!-- SIM 3: Security Group -->
+  <div class="sim-container">
+    <div class="sim-header">
+      <h3>🔒 セキュリティグループ設定シミュレーター <span class="sim-badge">HANDS-ON</span></h3>
+    </div>
+    <div class="sim-body">
+      <div class="sim-aws-bar">
+        <span class="aws-logo">▸ AWS</span>
+        <span class="service-name">EC2 &gt; セキュリティグループ</span>
+        <span class="region-badge">ap-northeast-1</span>
+      </div>
+
+      <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">
+        インバウンドルールを設定して、通信テストを実行します。適切なルールを設定しましょう。
+      </p>
+
+      <div id="sg-rules">
+        <div class="sg-rule-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; margin-bottom: 8px; align-items: end;">
+          <div class="sim-form-group" style="margin:0">
+            <label style="font-size:0.75rem">タイプ</label>
+            <select class="sg-type" onchange="updateSGPort(this)">
+              <option value="ssh">SSH</option>
+              <option value="http">HTTP</option>
+              <option value="https">HTTPS</option>
+              <option value="mysql">MySQL/Aurora</option>
+              <option value="postgres">PostgreSQL</option>
+              <option value="custom">カスタム TCP</option>
+              <option value="all">すべてのトラフィック</option>
+            </select>
+          </div>
+          <div class="sim-form-group" style="margin:0">
+            <label style="font-size:0.75rem">ポート</label>
+            <input type="text" class="sg-port" value="22" readonly>
+          </div>
+          <div class="sim-form-group" style="margin:0">
+            <label style="font-size:0.75rem">ソース</label>
+            <select class="sg-source">
+              <option value="0.0.0.0/0">0.0.0.0/0（どこからでも）</option>
+              <option value="myip">マイ IP (203.0.113.5/32)</option>
+              <option value="vpc">VPC CIDR (10.0.0.0/16)</option>
+              <option value="sg">別の SG (sg-00123)</option>
+            </select>
+          </div>
+          <button class="sim-btn sim-btn-secondary" onclick="addSGRule()" style="padding:8px 12px; font-size:0.8rem; height: fit-content;">+ 追加</button>
+        </div>
+      </div>
+
+      <div id="sg-rule-list" style="margin: 1rem 0;"></div>
+
+      <div class="sim-actions">
+        <button class="sim-btn sim-btn-primary" onclick="testSGRules()">🧪 通信テスト実行</button>
+        <button class="sim-btn sim-btn-secondary" onclick="resetSG()">🔄 リセット</button>
+      </div>
+
+      <div class="sim-output" id="sg-test-output"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== QUIZ SECTION ===== -->
+<div class="section" id="section-quiz">
+  <div class="section-intro">
+    <h1>理解度チェック</h1>
+    <p>学んだ内容を10問のクイズで確認しましょう。</p>
+  </div>
+
+  <div id="quiz-container"></div>
+
+  <div style="text-align: center; margin-top: 1rem;">
+    <button class="sim-btn sim-btn-primary" id="quiz-check-btn" onclick="checkAllQuiz()" style="padding: 14px 48px; font-size: 1rem;">
+      📝 採点する
+    </button>
+  </div>
+
+  <div class="quiz-score-card" id="quiz-score-card"></div>
+</div>
+
+</main>
+
+<script>
+// ===== TAB SWITCHING =====
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById(`section-${tab}`).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateProgress();
+}
+
+// ===== PROGRESS =====
+let completedItems = new Set();
+function markComplete(id) {
+  completedItems.add(id);
+  updateProgress();
+}
+function updateProgress() {
+  const total = 15; // lessons + sims + quiz
+  const pct = Math.min(100, Math.round((completedItems.size / total) * 100));
+  document.getElementById('globalProgress').style.width = pct + '%';
+  document.getElementById('progressText').textContent = pct + '%';
+}
+
+// ===== EC2 SIMULATOR =====
+let instances = [];
+let instanceIdCounter = 0;
+
+function generateInstanceId() {
+  instanceIdCounter++;
+  return 'i-' + Math.random().toString(16).substr(2, 17);
+}
+
+function generateIP() {
+  return `${Math.floor(Math.random()*223)+1}.${Math.floor(Math.random()*256)}.${Math.floor(Math.random()*256)}.${Math.floor(Math.random()*256)}`;
+}
+
+function launchEC2() {
+  const name = document.getElementById('ec2-name').value.trim();
+  const ami = document.getElementById('ec2-ami').value;
+  const type = document.getElementById('ec2-type').value;
+  const key = document.getElementById('ec2-key').value;
+  const sg = document.getElementById('ec2-sg').value;
+  const subnet = document.getElementById('ec2-subnet').value;
+  const ebsType = document.getElementById('ec2-ebs-type').value;
+  const ebsSize = document.getElementById('ec2-ebs-size').value;
+
+  const output = document.getElementById('ec2-launch-output');
+  output.innerHTML = '';
+  output.classList.add('visible');
+
+  // Validation
+  let errors = [];
+  if (!name) errors.push('インスタンス名を入力してください');
+  if (!ami) errors.push('AMI を選択してください');
+  if (!type) errors.push('インスタンスタイプを選択してください');
+
+  if (errors.length > 0) {
+    output.innerHTML = errors.map(e => `<div class="line-err">❌ バリデーションエラー: ${e}</div>`).join('');
+    return;
+  }
+
+  // Warnings
+  let warnings = [];
+  if (key === 'none') warnings.push('キーペアなしでは SSH 接続できません');
+  if (sg === 'all') warnings.push('全トラフィック許可はセキュリティリスクがあります');
+
+  const amiNames = { 'amazon-linux-2023': 'Amazon Linux 2023', 'ubuntu-22': 'Ubuntu 22.04', 'windows-2022': 'Windows Server 2022', 'rhel-9': 'RHEL 9' };
+  const instanceId = generateInstanceId();
+  const isPublic = subnet.startsWith('public');
+  const publicIP = isPublic ? generateIP() : null;
+  const privateIP = `10.0.${subnet.includes('1a') ? '1' : '3'}.${Math.floor(Math.random()*253)+2}`;
+
+  // Simulate launch sequence
+  const lines = [
+    { text: `▶ EC2 インスタンス起動を開始...`, cls: 'line-info', delay: 0 },
+    ...warnings.map((w, i) => ({ text: `⚠️ 警告: ${w}`, cls: 'line-warn', delay: 300 + i * 200 })),
+    { text: `✓ AMI 検証完了: ${amiNames[ami]} (ami-${Math.random().toString(16).substr(2,8)})`, cls: 'line-ok', delay: 800 },
+    { text: `✓ インスタンスタイプ: ${type}`, cls: 'line-ok', delay: 1100 },
+    { text: `✓ キーペア: ${key === 'create-new' ? '新規作成 → my-key-' + Date.now() + '.pem' : key}`, cls: 'line-ok', delay: 1400 },
+    { text: `✓ セキュリティグループ: ${sg}`, cls: 'line-ok', delay: 1600 },
+    { text: `✓ EBS ボリューム: ${ebsSize} GiB (${ebsType})`, cls: 'line-ok', delay: 1800 },
+    { text: `✓ サブネット: ${subnet} ${isPublic ? '(パブリック)' : '(プライベート)'}`, cls: 'line-ok', delay: 2000 },
+    { text: ``, cls: '', delay: 2200 },
+    { text: `🚀 インスタンス ${instanceId} を起動中...`, cls: 'line-info', delay: 2400 },
+    { text: `   状態: pending → running`, cls: 'line-ok', delay: 3200 },
+    { text: `   プライベート IP: ${privateIP}`, cls: 'line-info', delay: 3500 },
+  ];
+
+  if (isPublic) {
+    lines.push({ text: `   パブリック IP: ${publicIP}`, cls: 'line-info', delay: 3700 });
+  } else {
+    lines.push({ text: `   ℹ️ プライベートサブネットのためパブリック IP なし`, cls: 'line-warn', delay: 3700 });
+  }
+
+  lines.push({ text: ``, cls: '', delay: 3900 });
+  lines.push({ text: `✅ インスタンス「${name}」の起動が完了しました！`, cls: 'line-ok', delay: 4100 });
+
+  if (isPublic && key !== 'none') {
+    lines.push({ text: ``, cls: '', delay: 4300 });
+    lines.push({ text: `📋 SSH 接続コマンド:`, cls: 'line-info', delay: 4500 });
+    const user = ami === 'ubuntu-22' ? 'ubuntu' : (ami === 'windows-2022' ? 'Administrator' : 'ec2-user');
+    lines.push({ text: `   ssh -i ${key === 'create-new' ? 'my-key.pem' : key + '.pem'} ${user}@${publicIP}`, cls: 'line-info', delay: 4700 });
+  }
+
+  lines.forEach(line => {
+    setTimeout(() => {
+      if (line.text === '') {
+        output.innerHTML += '<br>';
+      } else {
+        output.innerHTML += `<div class="${line.cls}">${line.text}</div>`;
+      }
+      output.scrollTop = output.scrollHeight;
+    }, line.delay);
+  });
+
+  // Add to instances
+  setTimeout(() => {
+    instances.push({
+      id: instanceId,
+      name: name,
+      type: type,
+      status: 'running',
+      publicIP: publicIP,
+      privateIP: privateIP,
+      ami: ami
+    });
+    renderInstances();
+    markComplete('ec2-launch');
+  }, 4200);
+}
+
+function renderInstances() {
+  const area = document.getElementById('ec2-instance-area');
+  const tbody = document.getElementById('ec2-instance-tbody');
+  if (instances.length === 0) { area.style.display = 'none'; return; }
+  area.style.display = 'block';
+
+  tbody.innerHTML = instances.map((inst, i) => `
+    <tr>
+      <td style="color: var(--text-primary); font-weight: 500;">${inst.name}</td>
+      <td>${inst.id}</td>
+      <td>${inst.type}</td>
+      <td><span class="status-badge status-${inst.status}"><span class="status-dot"></span>${inst.status}</span></td>
+      <td>${inst.publicIP || '-'}</td>
+      <td>
+        ${inst.status === 'running' ? `<button class="sim-btn sim-btn-secondary" style="padding:3px 10px;font-size:0.7rem;" onclick="toggleInstance(${i},'stop')">停止</button>` : ''}
+        ${inst.status === 'stopped' ? `<button class="sim-btn sim-btn-secondary" style="padding:3px 10px;font-size:0.7rem;" onclick="toggleInstance(${i},'start')">開始</button>` : ''}
+        ${inst.status !== 'terminated' ? `<button class="sim-btn sim-btn-danger" style="padding:3px 10px;font-size:0.7rem;" onclick="toggleInstance(${i},'terminate')">終了</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function toggleInstance(idx, action) {
+  const inst = instances[idx];
+  if (action === 'stop') {
+    inst.status = 'stopped';
+    inst.publicIP = null;
+    markComplete('ec2-stop');
+  } else if (action === 'start') {
+    inst.status = 'running';
+    inst.publicIP = inst.publicIP || generateIP();
+    markComplete('ec2-start');
+  } else if (action === 'terminate') {
+    inst.status = 'terminated';
+    inst.publicIP = null;
+    markComplete('ec2-terminate');
+  }
+  renderInstances();
+}
+
+function refreshInstances() { renderInstances(); }
+
+function resetEC2Form() {
+  document.getElementById('ec2-name').value = 'web-server-01';
+  document.getElementById('ec2-ami').value = '';
+  document.getElementById('ec2-type').value = '';
+  document.getElementById('ec2-launch-output').classList.remove('visible');
+  document.getElementById('ec2-launch-output').innerHTML = '';
+}
+
+// ===== VPC BUILDER =====
+function buildVPC() {
+  const name = document.getElementById('vpc-name').value.trim();
+  const cidr = document.getElementById('vpc-cidr').value;
+  const azCount = parseInt(document.getElementById('vpc-az-count').value);
+  const hasPublic = document.getElementById('vpc-public').value === 'yes';
+  const hasPrivate = document.getElementById('vpc-private').value === 'yes';
+  const nat = document.getElementById('vpc-nat').value;
+
+  const output = document.getElementById('vpc-build-output');
+  output.innerHTML = '';
+  output.classList.add('visible');
+
+  if (!name) {
+    output.innerHTML = '<div class="line-err">❌ VPC 名を入力してください</div>';
+    return;
+  }
+
+  if (!hasPublic && !hasPrivate) {
+    output.innerHTML = '<div class="line-err">❌ サブネットを最低1つは作成してください</div>';
+    return;
+  }
+
+  const vpcId = 'vpc-' + Math.random().toString(16).substr(2, 8);
+  const igwId = 'igw-' + Math.random().toString(16).substr(2, 8);
+  const azNames = ['ap-northeast-1a', 'ap-northeast-1c', 'ap-northeast-1d'];
+
+  let lines = [
+    { text: `▶ VPC 作成を開始...`, cls: 'line-info', delay: 0 },
+    { text: `✓ VPC "${name}" を作成 (${vpcId}) CIDR: ${cidr}`, cls: 'line-ok', delay: 600 },
+  ];
+
+  let delay = 900;
+
+  if (hasPublic) {
+    lines.push({ text: `✓ インターネットゲートウェイを作成 (${igwId})`, cls: 'line-ok', delay });
+    lines.push({ text: `✓ IGW を VPC にアタッチ`, cls: 'line-ok', delay: delay += 300 });
+
+    for (let i = 0; i < azCount; i++) {
+      const subnetCidr = cidr.replace('/16', '').replace('/24', '');
+      const sId = 'subnet-' + Math.random().toString(16).substr(2, 8);
+      lines.push({ text: `✓ パブリックサブネット作成: ${sId} (${azNames[i]}) ${subnetCidr.split('.').slice(0,2).join('.')}.${i*2+1}.0/24`, cls: 'line-ok', delay: delay += 300 });
+    }
+    lines.push({ text: `✓ パブリックルートテーブル作成 (0.0.0.0/0 → ${igwId})`, cls: 'line-ok', delay: delay += 300 });
+  }
+
+  if (hasPrivate) {
+    for (let i = 0; i < azCount; i++) {
+      const subnetCidr = cidr.replace('/16', '').replace('/24', '');
+      const sId = 'subnet-' + Math.random().toString(16).substr(2, 8);
+      lines.push({ text: `✓ プライベートサブネット作成: ${sId} (${azNames[i]}) ${subnetCidr.split('.').slice(0,2).join('.')}.${i*2+2}.0/24`, cls: 'line-ok', delay: delay += 300 });
+    }
+  }
+
+  if (nat !== 'none' && hasPrivate) {
+    const natCount = nat === 'multi' ? azCount : 1;
+    for (let i = 0; i < natCount; i++) {
+      const natId = 'nat-' + Math.random().toString(16).substr(2, 8);
+      lines.push({ text: `✓ NAT ゲートウェイ作成: ${natId} (${azNames[i]})`, cls: 'line-ok', delay: delay += 300 });
+      lines.push({ text: `  💰 注意: NAT GW は約 $0.062/時間 + データ転送料が発生`, cls: 'line-warn', delay: delay += 200 });
+    }
+    lines.push({ text: `✓ プライベートルートテーブル更新 (0.0.0.0/0 → NAT GW)`, cls: 'line-ok', delay: delay += 300 });
+  } else if (nat !== 'none' && !hasPrivate) {
+    lines.push({ text: `⚠️ NAT ゲートウェイはプライベートサブネットがある場合のみ意味があります`, cls: 'line-warn', delay: delay += 300 });
+  }
+
+  lines.push({ text: ``, cls: '', delay: delay += 400 });
+  lines.push({ text: `✅ VPC "${name}" の作成が完了しました！`, cls: 'line-ok', delay: delay += 300 });
+
+  lines.forEach(line => {
+    setTimeout(() => {
+      if (line.text === '') output.innerHTML += '<br>';
+      else output.innerHTML += `<div class="${line.cls}">${line.text}</div>`;
+      output.scrollTop = output.scrollHeight;
+    }, line.delay);
+  });
+
+  // Render visual
+  setTimeout(() => {
+    renderVPCVisual(name, cidr, azCount, hasPublic, hasPrivate, nat);
+    markComplete('vpc-build');
+  }, delay);
+}
+
+function renderVPCVisual(name, cidr, azCount, hasPublic, hasPrivate, nat) {
+  const area = document.getElementById('vpc-visual-area');
+  area.style.display = 'block';
+
+  const azNames = ['1a', '1c', '1d'];
+  let subnetsHTML = '';
+
+  for (let i = 0; i < azCount; i++) {
+    let subnetBoxes = '';
+    if (hasPublic) {
+      subnetBoxes += `
+        <div class="subnet-box public">
+          <div class="subnet-label">Public Subnet (${azNames[i]})</div>
+          <div class="subnet-instance"><span class="inst-icon">🌐</span> IGW → Internet</div>
+        </div>`;
+    }
+    if (hasPrivate) {
+      subnetBoxes += `
+        <div class="subnet-box private">
+          <div class="subnet-label">Private Subnet (${azNames[i]})</div>
+          ${nat !== 'none' ? '<div class="subnet-instance"><span class="inst-icon">🔒</span> NAT GW → Outbound only</div>' : '<div class="subnet-instance"><span class="inst-icon">🔒</span> No Internet Access</div>'}
+        </div>`;
+    }
+    subnetsHTML += subnetBoxes;
+  }
+
+  area.innerHTML = `
+    <div class="vpc-visual">
+      <div class="vpc-visual-label">VPC: ${name} (${cidr})</div>
+      <div class="subnet-row" style="grid-template-columns: repeat(${Math.min(azCount * (hasPublic && hasPrivate ? 2 : 1), 4)}, 1fr)">
+        ${subnetsHTML}
+      </div>
+    </div>
+  `;
+}
+
+function resetVPCForm() {
+  document.getElementById('vpc-name').value = 'my-app-vpc';
+  document.getElementById('vpc-build-output').classList.remove('visible');
+  document.getElementById('vpc-build-output').innerHTML = '';
+  document.getElementById('vpc-visual-area').style.display = 'none';
+}
+
+// ===== SECURITY GROUP SIMULATOR =====
+let sgRules = [];
+const portMap = { ssh: '22', http: '80', https: '443', mysql: '3306', postgres: '5432', custom: '', all: '0-65535' };
+
+function updateSGPort(sel) {
+  const row = sel.closest('.sg-rule-row');
+  const portInput = row.querySelector('.sg-port');
+  const val = sel.value;
+  portInput.value = portMap[val] || '';
+  portInput.readOnly = val !== 'custom';
+}
+
+function addSGRule() {
+  const row = document.querySelector('.sg-rule-row');
+  const type = row.querySelector('.sg-type').value;
+  const port = row.querySelector('.sg-port').value;
+  const source = row.querySelector('.sg-source').value;
+
+  if (!port && type === 'custom') { alert('ポート番号を入力してください'); return; }
+
+  const typeNames = { ssh: 'SSH', http: 'HTTP', https: 'HTTPS', mysql: 'MySQL', postgres: 'PostgreSQL', custom: 'カスタム TCP', all: 'すべてのトラフィック' };
+  const sourceNames = { '0.0.0.0/0': '0.0.0.0/0', myip: '203.0.113.5/32', vpc: '10.0.0.0/16', sg: 'sg-00123' };
+
+  sgRules.push({ type, typeName: typeNames[type], port, source, sourceName: sourceNames[source] });
+  renderSGRules();
+  markComplete('sg-rule');
+}
+
+function renderSGRules() {
+  const list = document.getElementById('sg-rule-list');
+  if (sgRules.length === 0) { list.innerHTML = ''; return; }
+
+  list.innerHTML = `
+    <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">インバウンドルール (${sgRules.length})</div>
+    <table class="instance-table">
+      <thead><tr><th>タイプ</th><th>ポート</th><th>ソース</th><th></th></tr></thead>
+      <tbody>
+        ${sgRules.map((r, i) => `
+          <tr>
+            <td>${r.typeName}</td>
+            <td>${r.port}</td>
+            <td style="${r.sourceName === '0.0.0.0/0' ? 'color: var(--accent-yellow)' : ''}">${r.sourceName}</td>
+            <td><button onclick="sgRules.splice(${i},1);renderSGRules();" style="background:none;border:none;color:var(--error);cursor:pointer;font-size:0.8rem;">✕</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function testSGRules() {
+  const output = document.getElementById('sg-test-output');
+  output.innerHTML = '';
+  output.classList.add('visible');
+
+  const tests = [
+    { name: 'SSH 接続 (ポート 22)', port: '22', protocol: 'ssh' },
+    { name: 'HTTP アクセス (ポート 80)', port: '80', protocol: 'http' },
+    { name: 'HTTPS アクセス (ポート 443)', port: '443', protocol: 'https' },
+    { name: 'MySQL 接続 (ポート 3306)', port: '3306', protocol: 'mysql' },
+    { name: 'ICMP Ping', port: 'icmp', protocol: 'icmp' },
+  ];
+
+  let lines = [{ text: '▶ 通信テストを実行中...', cls: 'line-info', delay: 0 }, { text: '', cls: '', delay: 200 }];
+  let delay = 400;
+
+  tests.forEach(test => {
+    const allowed = sgRules.some(r => {
+      if (r.type === 'all') return true;
+      if (r.port === test.port) return true;
+      if (r.port.includes('-')) {
+        const [min, max] = r.port.split('-').map(Number);
+        const p = Number(test.port);
+        return p >= min && p <= max;
+      }
+      return false;
+    });
+
+    if (allowed) {
+      lines.push({ text: `✅ ${test.name}: 許可 — 通信成功`, cls: 'line-ok', delay });
+    } else {
+      lines.push({ text: `🚫 ${test.name}: 拒否 — 接続タイムアウト`, cls: 'line-err', delay });
+    }
+    delay += 400;
+  });
+
+  // Security warnings
+  const hasOpenSSH = sgRules.some(r => r.type === 'ssh' && r.source === '0.0.0.0/0');
+  const hasAllTraffic = sgRules.some(r => r.type === 'all' && r.source === '0.0.0.0/0');
+
+  if (hasAllTraffic) {
+    lines.push({ text: '', cls: '', delay });
+    lines.push({ text: '🔴 セキュリティ警告: 全ポートを全世界に公開しています！本番環境では絶対に避けてください。', cls: 'line-err', delay: delay += 400 });
+  } else if (hasOpenSSH) {
+    lines.push({ text: '', cls: '', delay });
+    lines.push({ text: '🟡 セキュリティ注意: SSH を 0.0.0.0/0 で公開しています。本番では IP を制限しましょう。', cls: 'line-warn', delay: delay += 400 });
+  }
+
+  lines.push({ text: '', cls: '', delay: delay += 200 });
+  lines.push({ text: `テスト完了: ${sgRules.length} ルール適用中`, cls: 'line-info', delay: delay += 300 });
+
+  lines.forEach(line => {
+    setTimeout(() => {
+      if (line.text === '') output.innerHTML += '<br>';
+      else output.innerHTML += `<div class="${line.cls}">${line.text}</div>`;
+      output.scrollTop = output.scrollHeight;
+    }, line.delay);
+  });
+
+  markComplete('sg-test');
+}
+
+function resetSG() {
+  sgRules = [];
+  renderSGRules();
+  document.getElementById('sg-test-output').classList.remove('visible');
+  document.getElementById('sg-test-output').innerHTML = '';
+}
+
+// ===== QUIZ =====
+const quizData = [
+  {
+    q: 'EC2 インスタンスの「状態」が running の場合、何が課金されますか？',
+    options: ['EC2 の利用料 + EBS の利用料', 'EBS の利用料のみ', 'EC2 の利用料のみ', '課金されない'],
+    correct: 0,
+    explanation: 'running 状態では EC2 のコンピューティング料金と、接続されている EBS ボリュームの両方が課金されます。stopped にすると EC2 の課金は止まりますが、EBS の課金は継続します。'
+  },
+  {
+    q: 'VPC において「パブリックサブネット」と「プライベートサブネット」の違いは何ですか？',
+    options: ['CIDR ブロックの大きさ', 'ルートテーブルに IGW へのルートがあるかどうか', 'セキュリティグループの設定', 'AZ の違い'],
+    correct: 1,
+    explanation: 'パブリックサブネットとプライベートサブネットの違いは、ルートテーブルにインターネットゲートウェイ（IGW）へのルート（0.0.0.0/0 → IGW）があるかどうかです。'
+  },
+  {
+    q: 'インスタンスタイプ「t3.medium」の「t」は何を意味しますか？',
+    options: ['Turbo（高速）', 'バースト型（汎用）ファミリー', 'Temporary（一時的）', 'Tokyo リージョン専用'],
+    correct: 1,
+    explanation: '「t」はバースト型ファミリーを意味し、CPU クレジットを使って一時的に高い性能を発揮できる汎用インスタンスです。普段は低負荷で、時々負荷が上がるワークロードに適しています。'
+  },
+  {
+    q: 'セキュリティグループの特徴として正しいものはどれですか？',
+    options: ['ステートレスである', '拒否ルールを設定できる', 'ステートフルである（戻りの通信は自動許可）', 'サブネット単位で適用される'],
+    correct: 2,
+    explanation: 'セキュリティグループはステートフルです。インバウンドで許可した通信の戻り（レスポンス）は自動的に許可されます。拒否ルールは設定できず、許可ルールのみです。'
+  },
+  {
+    q: 'EC2 に SSH 接続するために最低限必要なものは何ですか？',
+    options: ['キーペアとパブリック IP とポート 22 の許可', 'パスワードのみ', 'パブリック IP のみ', 'セキュリティグループのみ'],
+    correct: 0,
+    explanation: 'SSH 接続には①キーペア（秘密鍵）、②パブリック IP アドレス（またはバスティオンホスト経由）、③セキュリティグループでポート 22 が許可されていること、の3つが必要です。'
+  },
+  {
+    q: 'NAT ゲートウェイの役割は何ですか？',
+    options: ['インターネットから VPC 内にアクセスさせる', 'プライベートサブネットからインターネットへの片方向通信を可能にする', 'VPC 間の通信を可能にする', 'DNS 名前解決を行う'],
+    correct: 1,
+    explanation: 'NAT ゲートウェイは、プライベートサブネットのリソースがインターネットに出ていけるようにしつつ、外部からの着信は拒否する「片方向の出口」です。ソフトウェアのアップデートなどに必要です。'
+  },
+  {
+    q: 'リージョンとアベイラビリティゾーン（AZ）の関係として正しいものはどれですか？',
+    options: ['1つの AZ に複数のリージョンがある', '1つのリージョンに複数の AZ がある', 'リージョンと AZ は同じもの', 'AZ はリージョンとは無関係'],
+    correct: 1,
+    explanation: '1つのリージョン（例：東京）の中に複数の AZ（独立したデータセンター群）が存在します。障害に備えて複数 AZ にリソースを分散させることが AWS のベストプラクティスです。'
+  },
+  {
+    q: 'EC2 インスタンスを「terminate（終了）」するとどうなりますか？',
+    options: ['一時停止になり、いつでも再起動できる', 'EBS が残り、データは保持される', 'インスタンスが完全に削除され、復元できない', 'ステータスが stopped になる'],
+    correct: 2,
+    explanation: 'terminate するとインスタンスは完全に削除され、復元できません（デフォルト設定では EBS も一緒に削除されます）。stop（停止）と間違えないよう注意が必要です。本番環境では終了保護を有効にしましょう。'
+  },
+  {
+    q: 'EBS のボリュームタイプ「gp3」はどのような用途に適していますか？',
+    options: ['大容量アーカイブ向け', '汎用的なワークロード（コストとパフォーマンスのバランス）', '超高速 I/O が必要なデータベース専用', 'ログファイル保存専用'],
+    correct: 1,
+    explanation: 'gp3 は汎用 SSD で、コストとパフォーマンスのバランスが良い、最も多くの場面で推奨されるボリュームタイプです。gp2 の後継で、ベースライン性能が向上しつつ料金は安くなっています。'
+  },
+  {
+    q: 'AWS の料金を抑えるために、検証環境で最も重要な習慣はどれですか？',
+    options: ['リザーブドインスタンスを購入する', '使い終わったリソースを停止・削除する', 'すべてのインスタンスをスポットにする', 'リージョンを変更する'],
+    correct: 1,
+    explanation: '検証環境では「使い終わったら止める/消す」が最も重要です。EC2 の止め忘れ、EBS の削除忘れ、NAT Gateway の放置などが高額請求の原因になります。'
+  }
+];
+
+function renderQuiz() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = quizData.map((q, qi) => `
+    <div class="quiz-card" id="quiz-${qi}">
+      <div class="q-number">Q${qi + 1} / ${quizData.length}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="quiz-options">
+        ${q.options.map((opt, oi) => `
+          <div class="quiz-option" onclick="selectOption(${qi}, ${oi})" id="opt-${qi}-${oi}">
+            <span class="opt-label">${String.fromCharCode(65 + oi)}</span>
+            <span>${opt}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="quiz-explanation" id="exp-${qi}"></div>
+    </div>
+  `).join('');
+}
+
+let selectedAnswers = {};
+
+function selectOption(qi, oi) {
+  // Check if already answered
+  if (document.getElementById(`exp-${qi}`).classList.contains('visible')) return;
+
+  // Deselect previous
+  document.querySelectorAll(`#quiz-${qi} .quiz-option`).forEach(o => o.classList.remove('selected'));
+  document.getElementById(`opt-${qi}-${oi}`).classList.add('selected');
+  selectedAnswers[qi] = oi;
+}
+
+function checkAllQuiz() {
+  let correct = 0;
+  const total = quizData.length;
+
+  quizData.forEach((q, qi) => {
+    const selected = selectedAnswers[qi];
+    if (selected === undefined) return;
+
+    // Disable all options
+    document.querySelectorAll(`#quiz-${qi} .quiz-option`).forEach(o => o.classList.add('disabled'));
+
+    const selectedEl = document.getElementById(`opt-${qi}-${selected}`);
+    const correctEl = document.getElementById(`opt-${qi}-${q.correct}`);
+    const expEl = document.getElementById(`exp-${qi}`);
+
+    if (selected === q.correct) {
+      selectedEl.classList.remove('selected');
+      selectedEl.classList.add('correct');
+      expEl.className = 'quiz-explanation visible correct-exp';
+      expEl.innerHTML = `<strong>✅ 正解！</strong> ${q.explanation}`;
+      correct++;
+    } else {
+      selectedEl.classList.remove('selected');
+      selectedEl.classList.add('wrong');
+      correctEl.classList.add('correct');
+      expEl.className = 'quiz-explanation visible wrong-exp';
+      expEl.innerHTML = `<strong>❌ 不正解</strong>（正解: ${String.fromCharCode(65 + q.correct)}）<br>${q.explanation}`;
+    }
+  });
+
+  // Show score
+  const pct = Math.round((correct / total) * 100);
+  const scoreCard = document.getElementById('quiz-score-card');
+  scoreCard.classList.add('visible');
+
+  let grade, gradeColor;
+  if (pct >= 80) { grade = '素晴らしい！🎉'; gradeColor = 'var(--accent-green)'; }
+  else if (pct >= 60) { grade = 'もう少し！💪'; gradeColor = 'var(--accent-yellow)'; }
+  else { grade = '復習しましょう 📖'; gradeColor = 'var(--error)'; }
+
+  scoreCard.innerHTML = `
+    <div class="score-circle" style="--score-pct: ${pct}%; background: rgba(255,107,43,0.05); color: ${gradeColor}">
+      ${pct}<span style="font-size:1rem">%</span>
+    </div>
+    <div class="score-label" style="color: ${gradeColor}">${grade}</div>
+    <div class="score-detail">${total} 問中 ${correct} 問正解</div>
+    <div style="margin-top: 1.5rem;">
+      <button class="sim-btn sim-btn-primary" onclick="retryQuiz()">🔄 もう一度挑戦</button>
+    </div>
+  `;
+
+  scoreCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('quiz-check-btn').style.display = 'none';
+  markComplete('quiz');
+}
+
+function retryQuiz() {
+  selectedAnswers = {};
+  renderQuiz();
+  document.getElementById('quiz-score-card').classList.remove('visible');
+  document.getElementById('quiz-check-btn').style.display = 'inline-flex';
+  window.scrollTo({ top: document.getElementById('section-quiz').offsetTop, behavior: 'smooth' });
+}
+
+// ===== INIT =====
+renderQuiz();
+</script>
+</body>
+</html>
